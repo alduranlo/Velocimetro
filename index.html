@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0B">
+<meta name="color-scheme" content="dark">
+<title>VBT AD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Diseño: una sola columna pensada para el móvil en el gimnasio. Negro dominante, dorado champán
+   como único acento, cifras grandes y condensadas. Verde/ámbar/rojo solo para el estado de la fatiga. */
+:root {
+  --bg: #0A0A0B;
+  --surface: #131314;
+  --surface-2: #1B1B1D;
+  --line: #2A2A2D;
+  --fg: #F3F1EC;
+  --muted: #9C998F;
+  --gold: #C9AE78;
+  --gold-hi: #E4CD9A;
+  --on-gold: #14110A;
+  --ok: #62C48B;
+  --warn: #E6B84A;
+  --bad: #EF5B50;
+  --f-display: 'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', system-ui, sans-serif;
+  --f-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); }
+body {
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: max(14px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(28px, env(safe-area-inset-bottom, 0px));
+  -webkit-text-size-adjust: 100%;
+}
+.app { max-width: 540px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+
+.label {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.dim { color: var(--muted); font-size: 13px; }
+h2 { margin: 0; }
+
+/* Cabecera */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mono {
+  display: grid; place-items: center;
+  width: 38px; height: 38px;
+  border: 1.5px solid var(--gold);
+  font-family: var(--f-display); font-weight: 700; font-size: 19px; letter-spacing: .06em;
+  color: var(--gold);
+  flex: none;
+}
+.brand b { display: block; font-family: var(--f-display); font-size: 22px; letter-spacing: .12em; line-height: 1; }
+.brand small { color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.pill {
+  font-family: var(--f-display); font-weight: 600; font-size: 14px; letter-spacing: .1em; text-transform: uppercase;
+  padding: 6px 12px; border: 1px solid var(--line); color: var(--muted);
+  white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis;
+}
+.pill[data-kind="wait"] { color: var(--gold-hi); border-color: var(--gold); }
+.pill[data-kind="ready"] { color: var(--ok); border-color: var(--ok); }
+.pill[data-kind="moving"] { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.pill[data-kind="alert"] { background: var(--bad); border-color: var(--bad); color: #fff; }
+
+/* Bloque principal */
+.hero { background: var(--surface); border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.hero-head { display: flex; justify-content: space-between; gap: 8px; }
+.hero-num { display: flex; align-items: baseline; gap: 10px; }
+.num {
+  font-family: var(--f-display); font-weight: 700;
+  font-size: clamp(76px, 27vw, 128px); line-height: .9;
+  font-variant-numeric: tabular-nums; letter-spacing: -.01em;
+}
+.unit { font-family: var(--f-display); font-weight: 500; font-size: 26px; color: var(--muted); letter-spacing: .04em; }
+
+.loss { display: flex; flex-direction: column; gap: 6px; }
+.loss-row { display: flex; justify-content: space-between; align-items: baseline; }
+.loss-val { font-family: var(--f-display); font-weight: 700; font-size: 34px; font-variant-numeric: tabular-nums; line-height: 1; }
+.meter { position: relative; height: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.meter-fill { height: 100%; width: 0; background: var(--ok); transition: width .25s ease, background-color .25s ease; }
+.meter-tick { position: absolute; left: 50%; top: -5px; bottom: -5px; width: 2px; background: var(--fg); }
+.loss-foot { display: flex; justify-content: space-between; gap: 8px; }
+.hero[data-level="warn"] .meter-fill { background: var(--warn); }
+.hero[data-level="warn"] .loss-val { color: var(--warn); }
+.hero[data-level="bad"] .meter-fill { background: var(--bad); }
+.hero[data-level="bad"] .loss-val { color: var(--bad); }
+.hero[data-level="ok"] .loss-val { color: var(--ok); }
+
+.curve { width: 100%; height: 112px; display: block; background: var(--surface-2); border: 1px solid var(--line); }
+.hint { margin: 0; color: var(--muted); font-size: 14px; min-height: 2.9em; }
+
+/* Botones */
+.actions { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.btn {
+  min-height: 56px; padding: 0 22px; cursor: pointer;
+  font-family: var(--f-display); font-weight: 700; font-size: 21px; letter-spacing: .12em; text-transform: uppercase;
+  border: 1.5px solid var(--gold); background: transparent; color: var(--gold-hi);
+}
+.btn.primary { background: var(--gold); color: var(--on-gold); }
+.btn.primary[data-running="true"] { background: transparent; color: var(--gold-hi); }
+.btn.ghost { min-width: 92px; border-color: var(--line); color: var(--muted); }
+.btn:active { transform: translateY(1px); }
+.btn.small { min-height: 40px; padding: 0 14px; font-size: 16px; border-color: var(--line); color: var(--fg); }
+
+/* Tarjetas */
+.card { background: var(--surface); border: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.card > summary { cursor: pointer; list-style: none; }
+.card > summary::-webkit-details-marker { display: none; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button, .chip span {
+  min-height: 42px; padding: 0 14px; cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--fg);
+  font-family: var(--f-display); font-weight: 600; font-size: 17px; letter-spacing: .06em;
+  display: inline-flex; align-items: center;
+}
+.seg button { flex: 1 1 0; min-width: 0; padding: 0 8px; justify-content: center; text-align: center; line-height: 1.1; }
+#lossChips button { flex: 0 0 auto; min-width: 48px; }
+.seg button[aria-pressed="true"], .chip input:checked + span { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip { position: relative; }
+.chip input:focus-visible + span { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.numin {
+  width: 92px; min-height: 42px; padding: 0 10px; text-align: center;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--fg);
+  font-family: var(--f-display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums;
+}
+.suffix { font-family: var(--f-display); font-size: 20px; color: var(--muted); }
+
+/* Tabla */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th { text-align: right; vertical-align: bottom; font-family: var(--f-display); font-weight: 600; font-size: 12px; line-height: 1.15; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 4px 8px; }
+td { text-align: right; padding: 9px 4px; border-top: 1px solid var(--line); font-size: 15px; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+td.v { font-family: var(--f-display); font-weight: 700; font-size: 20px; }
+tr.is-alert td { background: rgba(239, 91, 80, .14); }
+tr.is-alert td.l { color: var(--bad); font-weight: 600; }
+.badge { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--warn); border: 1px solid var(--warn); padding: 0 4px; margin-left: 6px; }
+.empty { color: var(--muted); font-size: 14px; margin: 0; }
+.diag { font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; font-size: 12.5px; color: var(--muted); margin: 0; white-space: pre-wrap; }
+.foot { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+/* Aviso a pantalla completa */
+.flash {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(239, 91, 80, .96); color: #fff; text-align: center; cursor: pointer;
+  animation: flash-in .18s ease-out;
+}
+.flash-num { font-family: var(--f-display); font-weight: 700; font-size: clamp(84px, 30vw, 190px); line-height: .9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.flash-msg { font-family: var(--f-display); font-weight: 600; font-size: clamp(30px, 9vw, 52px); letter-spacing: .12em; text-transform: uppercase; }
+@keyframes flash-in { from { opacity: 0; } to { opacity: 1; } }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 40;
+  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  max-width: min(92vw, 480px); padding: 12px 16px;
+  background: var(--surface-2); border: 1px solid var(--gold); color: var(--fg); font-size: 15px; text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash { animation: none; }
+  .meter-fill { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mono" aria-hidden="true">AD</span>
+      <div><b>VBT</b><small>Velocidad de barra</small></div>
+    </div>
+    <div id="status" class="pill" data-kind="idle" role="status" aria-live="polite">Parado</div>
+  </header>
+
+  <section id="hero" class="hero" data-level="none" aria-label="Última repetición">
+    <div class="hero-head">
+      <span id="heroLabel" class="label">Repetición</span>
+      <span id="heroMetric" class="label"></span>
+    </div>
+    <div class="hero-num"><span id="heroValue" class="num">—</span><span id="heroUnit" class="unit">m/s</span></div>
+    <div class="loss">
+      <div class="loss-row"><span class="label">Pérdida de velocidad</span><span id="lossVal" class="loss-val">—</span></div>
+      <div class="meter" aria-hidden="true"><div id="meterFill" class="meter-fill"></div><div class="meter-tick"></div></div>
+      <div class="loss-foot"><span id="lossRef" class="dim"></span><span id="lossLimit" class="dim"></span></div>
+    </div>
+    <canvas id="curve" class="curve" role="img" aria-label="Curva de velocidad de la última repetición"></canvas>
+    <p id="hint" class="hint"></p>
+  </section>
+
+  <div class="actions">
+    <button id="btnMain" class="btn primary" type="button" data-running="false">Empezar serie</button>
+    <button id="btnDemo" class="btn ghost" type="button">Demo</button>
+  </div>
+
+  <section class="card" aria-labelledby="h-ajustes">
+    <h2 id="h-ajustes" class="label">Ajustes</h2>
+
+    <div class="field">
+      <span class="label">Pérdida para avisar</span>
+      <div class="row">
+        <input id="lossInput" class="numin" type="number" inputmode="numeric" min="1" max="80" step="1" aria-label="Porcentaje de pérdida de velocidad">
+        <span class="suffix">%</span>
+        <div class="seg" id="lossChips" role="group" aria-label="Porcentajes habituales">
+          <button type="button" data-v="10">10</button>
+          <button type="button" data-v="15">15</button>
+          <button type="button" data-v="20">20</button>
+          <button type="button" data-v="25">25</button>
+          <button type="button" data-v="30">30</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Velocidad que se mide</span>
+      <div class="seg" data-key="metric" role="group" aria-label="Velocidad que se mide">
+        <button type="button" data-v="cycle">Ciclo completo</button>
+        <button type="button" data-v="up">Subida</button>
+        <button type="button" data-v="down">Bajada</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Comparar con</span>
+      <div class="seg" data-key="reference" role="group" aria-label="Referencia de la pérdida">
+        <button type="button" data-v="best">Mejor rep</button>
+        <button type="button" data-v="first">Primera rep</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Avisos</span>
+      <div class="row">
+        <label class="chip"><input type="checkbox" id="optSound"><span>Sonido</span></label>
+        <label class="chip"><input type="checkbox" id="optVibrate"><span>Vibración</span></label>
+        <label class="chip"><input type="checkbox" id="optVoice"><span>Voz</span></label>
+        <label class="chip"><input type="checkbox" id="optTick"><span>Tic en cada rep</span></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Cuenta atrás para colocar el móvil</span>
+      <div class="seg" data-key="countdown" data-num="1" role="group" aria-label="Cuenta atrás">
+        <button type="button" data-v="3">3 s</button>
+        <button type="button" data-v="5">5 s</button>
+        <button type="button" data-v="10">10 s</button>
+      </div>
+    </div>
+
+    <details>
+      <summary class="label" style="cursor:pointer">Detección (avanzado)</summary>
+      <div class="card" style="border:0;padding:14px 0 0">
+        <div class="field">
+          <span class="label">Micro-pausa mínima entre tramos</span>
+          <div class="seg" data-key="dwell" data-num="1" role="group" aria-label="Micro-pausa mínima">
+            <button type="button" data-v="0.2">0,2 s</button>
+            <button type="button" data-v="0.3">0,3 s</button>
+            <button type="button" data-v="0.4">0,4 s</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Recorrido mínimo para contar</span>
+          <div class="seg" data-key="minROM" data-num="1" role="group" aria-label="Recorrido mínimo">
+            <button type="button" data-v="0.05">5 cm</button>
+            <button type="button" data-v="0.1">10 cm</button>
+            <button type="button" data-v="0.2">20 cm</button>
+          </div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-reps">
+    <h2 id="h-reps" class="label">Repeticiones</h2>
+    <p id="emptyReps" class="empty">Todavía no hay repeticiones. Cuando empieces la serie aparecerán aquí.</p>
+    <div class="table-wrap" id="tableWrap" hidden>
+      <table>
+        <thead><tr><th>Rep</th><th>Vel.<br>m/s</th><th>Pérdida</th><th>Pico<br>m/s</th><th>ROM<br>cm</th><th>Tiempo<br>s</th></tr></thead>
+        <tbody id="repRows"></tbody>
+      </table>
+    </div>
+    <div class="row" id="exportRow" hidden>
+      <button id="btnCsv" class="btn small" type="button">Descargar CSV</button>
+      <button id="btnCopy" class="btn small" type="button">Copiar tabla</button>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary class="label">Diagnóstico del sensor</summary>
+    <p id="diag" class="diag">Sin datos todavía.</p>
+  </details>
+
+  <p class="foot">Prototipo. Una repetición es el recorrido desde el punto de partida hasta volver a él, con una micro-pausa de unos 0,3 s en ese punto. Antes de prescribir con estos números, compáralos con un encoder.</p>
+</main>
+
+<div id="flash" class="flash" hidden role="alert">
+  <div id="flashNum" class="flash-num"></div>
+  <div class="flash-msg">Corta la serie</div>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script>
+/*
+ * Motor de medida de velocidad por repetición (VBT) con el acelerómetro del móvil.
+ * Sin dependencias del DOM: funciona en el navegador (global VbtCore) y en Node (tests).
+ *
+ * Idea general
+ *  1. Calibración: con el móvil quieto se mide el vector de gravedad. Su dirección define
+ *     el eje vertical del móvil (da igual cómo esté colocado o qué signo use el sistema).
+ *  2. Cada muestra se proyecta sobre ese eje y se le resta la gravedad: aceleración vertical.
+ *  3. Un "tramo" empieza cuando hay movimiento y termina tras una micro-pausa. En ese
+ *     momento se sabe que la velocidad real es 0, así que se corrige la deriva del
+ *     integrador y se obtienen velocidad y recorrido del tramo.
+ *  4. Una repetición es el conjunto de tramos desde el punto de partida hasta volver a él.
+ *  5. La velocidad de la repetición se compara con la mejor (o la primera) de la serie
+ *     y se avisa cuando la pérdida supera el porcentaje elegido.
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.VbtCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DEFAULTS = {
+    metric: 'cycle',       // 'cycle' (ciclo completo) | 'up' (subida) | 'down' (bajada)
+    lossPct: 15,           // % de pérdida de velocidad que dispara el aviso
+    reference: 'best',     // 'best' (mejor rep) | 'first' (primera rep)
+    calibSeconds: 1.5,     // duración de la calibración en quieto
+    lpHz: 10,              // filtro paso bajo de la aceleración
+    dwell: 0.30,           // s de quietud para dar por terminado un tramo
+    minROM: 0.10,          // m de recorrido mínimo para considerar que hubo movimiento
+    minRunTime: 0.15,      // s mínimos de un tramo
+    pendingTimeout: 6,     // s parado a medio camino antes de descartar la repetición
+    maxRunSeconds: 10,     // s máximos de movimiento continuo sin micro-pausa
+    gMin: 8.0,             // límites razonables del módulo de la gravedad medida
+    gMax: 11.5,
+  };
+
+  const norm3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+
+  class VbtEngine {
+    constructor(cfg, handlers) {
+      this.cfg = Object.assign({}, DEFAULTS, cfg || {});
+      this.h = handlers || {};
+      this.reps = [];
+      this.state = 'idle'; // idle | calibrating | rest | run
+      this.live = { a: 0, state: 'idle', rate: 0, runT: 0, pending: false, calibProgress: 0 };
+      this._resetSignal();
+    }
+
+    /* ---------- API pública ---------- */
+
+    // Empieza una serie nueva: borra las repeticiones y calibra.
+    start() {
+      this.reps = [];
+      this._resetSignal();
+      this.cal = [];
+      this.state = 'calibrating';
+      this._emitState();
+    }
+
+    stop() {
+      this.state = 'idle';
+      this.run = null;
+      this.rep = null;
+      this._emitState();
+    }
+
+    setConfig(partial) {
+      Object.assign(this.cfg, partial);
+      this._recompute();
+    }
+
+    // t en milisegundos; m = aceleración con gravedad (m/s²); rot = velocidad de giro (°/s)
+    push(tMs, mx, my, mz, rot) {
+      if (this.state === 'idle') return;
+      const t = tMs / 1000;
+      let dt = 0;
+      if (this.tPrev != null) {
+        const d = t - this.tPrev;
+        if (!(d > 0)) return;                       // marca de tiempo repetida o hacia atrás
+        if (d < 1) {
+          const inst = 1 / d;
+          this.live.rate = this.live.rate ? this.live.rate + (inst - this.live.rate) * 0.05 : inst;
+        }
+        dt = Math.min(d, 0.1);
+      }
+      this.tPrev = t;
+
+      if (this.state === 'calibrating') { this._calibrate(t, mx, my, mz); return; }
+
+      const raw = mx * this.u[0] + my * this.u[1] + mz * this.u[2] - this.g0;
+      const a = this._lowpass(raw, dt);
+      const s = { t, a, mx, my, mz, rot: rot || 0 };
+      this.live.a = a;
+      if (this.state === 'rest') this._rest(s);
+      else if (this.state === 'run') this._run(s);
+    }
+
+    /* ---------- internos ---------- */
+
+    _resetSignal() {
+      this.tPrev = null;
+      this.y1 = 0; this.y2 = 0;
+      this.pre = [];
+      this.run = null;
+      this.rep = null;
+      this.lastRunEnd = -Infinity;
+      this.u = [0, 0, 1];
+      this.g0 = 9.81;
+      this.thr = { onset: 0.5, low: 0.15, still: 0.35, stillMean: 0.6 };
+      this.live.rate = 0;
+      this.live.runT = 0;
+      this.live.calibProgress = 0;
+    }
+
+    _emitState() {
+      this.live.state = this.state;
+      this.live.pending = !!this.rep;
+      if (this.h.onState) this.h.onState(this.state);
+    }
+
+    _lowpass(x, dt) {
+      if (dt <= 0) { this.y1 = this.y2 = x; return x; }
+      const rc = 1 / (2 * Math.PI * this.cfg.lpHz);
+      const al = dt / (rc + dt);
+      this.y1 += al * (x - this.y1);
+      this.y2 += al * (this.y1 - this.y2);
+      return this.y2;
+    }
+
+    _calibrate(t, mx, my, mz) {
+      const c = this.cal;
+      c.push({ t, mx, my, mz });
+      const span = t - c[0].t;
+      this.live.calibProgress = Math.min(1, span / this.cfg.calibSeconds);
+      if (span < this.cfg.calibSeconds) return;
+
+      const n = c.length;
+      if (n < 15) {
+        c.length = 0;
+        if (this.h.onCalib) this.h.onCalib({ ok: false, reason: 'rate' });
+        return;
+      }
+      let sx = 0, sy = 0, sz = 0;
+      for (const k of c) { sx += k.mx; sy += k.my; sz += k.mz; }
+      const mean = [sx / n, sy / n, sz / n];
+      let vx = 0, vy = 0, vz = 0;
+      for (const k of c) {
+        vx += (k.mx - mean[0]) ** 2; vy += (k.my - mean[1]) ** 2; vz += (k.mz - mean[2]) ** 2;
+      }
+      const sd = Math.sqrt((vx + vy + vz) / n);
+      const g = norm3(mean[0], mean[1], mean[2]);
+
+      if (g < this.cfg.gMin || g > this.cfg.gMax) {
+        c.length = 0;
+        if (this.h.onCalib) this.h.onCalib({ ok: false, reason: 'gravity', g });
+        return;
+      }
+      if (sd > 0.25) {                       // se movió: descarta la mitad más antigua y sigue
+        c.splice(0, n >> 1);
+        if (this.h.onCalib) this.h.onCalib({ ok: false, reason: 'moving', sd });
+        return;
+      }
+
+      this.u = [mean[0] / g, mean[1] / g, mean[2] / g];
+      this.g0 = g;
+      let ss = 0;
+      for (const k of c) {
+        const r = k.mx * this.u[0] + k.my * this.u[1] + k.mz * this.u[2] - g;
+        ss += r * r;
+      }
+      const sigma = Math.sqrt(ss / n);
+      this.sigma = sigma;
+      this.thr = {
+        onset: Math.max(0.5, 10 * sigma),
+        low: Math.max(0.15, 4 * sigma),
+        still: Math.max(0.35, 8 * sigma),
+        stillMean: 0.6,
+      };
+      this.y1 = 0; this.y2 = 0;
+      this.pre = [];
+      this.rep = null;
+      this.run = null;
+      this.cal = [];
+      this.state = 'rest';
+      this._emitState();
+      if (this.h.onCalib) this.h.onCalib({ ok: true, g, sigma, rate: this.live.rate });
+    }
+
+    _rest(s) {
+      const pre = this.pre;
+      pre.push(s);
+      while (pre.length > 2 && s.t - pre[0].t > 0.8) pre.shift();
+
+      if (this.rep && s.t - this.lastRunEnd > this.cfg.pendingTimeout) {
+        this.rep = null;
+        this._emitState();
+        if (this.h.onInfo) this.h.onInfo('incomplete');
+      }
+
+      const n = pre.length;
+      const on = this.thr.onset;
+      if (n >= 3 && Math.abs(pre[n - 1].a) > on && Math.abs(pre[n - 2].a) > on && Math.abs(pre[n - 3].a) > on) {
+        let i = n - 3;                       // retrocede hasta el último instante en calma
+        while (i > 0 && Math.abs(pre[i - 1].a) > this.thr.low) i--;
+        const start = Math.max(0, i - 1);
+        this.run = { samples: pre.slice(start) };
+        this.pre = [];
+        this.state = 'run';
+        this._emitState();
+      }
+    }
+
+    _run(s) {
+      const S = this.run.samples;
+      S.push(s);
+      const t0 = S[0].t;
+      this.live.runT = s.t - t0;
+
+      if (s.t - t0 > this.cfg.maxRunSeconds) {
+        this.run = null;
+        this.pre = [];
+        this.rep = null;
+        this.state = 'rest';
+        this._refreshGravityFrom(S.slice(-Math.max(6, Math.round(this.live.rate * 0.2))));
+        this._emitState();
+        if (this.h.onInfo) this.h.onInfo('tooLong');
+        return;
+      }
+
+      const need = this.cfg.dwell;
+      if (s.t - t0 < need) return;
+      let j = S.length - 1;
+      while (j > 0 && S[j - 1].t >= s.t - need) j--;
+
+      let mn = Infinity, mx = -Infinity, sum = 0;
+      for (let k = j; k < S.length; k++) {
+        const a = S[k].a;
+        if (a < mn) mn = a;
+        if (a > mx) mx = a;
+        sum += a;
+      }
+      const mean = sum / (S.length - j);
+      if (mx - mn < this.thr.still && Math.abs(mean) < this.thr.stillMean) this._endRun(j);
+    }
+
+    _refreshGravityFrom(win) {
+      if (!win.length) return;
+      let sx = 0, sy = 0, sz = 0;
+      for (const k of win) { sx += k.mx; sy += k.my; sz += k.mz; }
+      const n = win.length;
+      const m = [sx / n, sy / n, sz / n];
+      const g = norm3(m[0], m[1], m[2]);
+      if (g < this.cfg.gMin || g > this.cfg.gMax) return;
+      this.u = [m[0] / g, m[1] / g, m[2] / g];
+      this.g0 = g;
+      this.y1 = 0; this.y2 = 0;
+    }
+
+    _endRun(j) {
+      const S = this.run.samples;
+      const seg = S.slice(0, j + 1);
+      const win = S.slice(j);
+      this.run = null;
+      this.state = 'rest';
+      this.pre = [];
+      this.lastRunEnd = S[j].t;
+      this._refreshGravityFrom(win);       // nueva referencia en el punto de reposo
+      const r = this._analyzeRun(seg);
+      if (r) this._addRun(r);
+      this._emitState();
+    }
+
+    // Integra el tramo con velocidad inicial 0 y corrige el sesgo para que la final también sea 0.
+    _analyzeRun(S) {
+      const n = S.length;
+      if (n < 4) return null;
+      const T = S[n - 1].t - S[0].t;
+      if (T < this.cfg.minRunTime) return null;
+
+      const vr = new Float64Array(n);
+      for (let i = 1; i < n; i++) {
+        vr[i] = vr[i - 1] + 0.5 * (S[i].a + S[i - 1].a) * (S[i].t - S[i - 1].t);
+      }
+      const bias = vr[n - 1] / T;
+
+      const v = new Float64Array(n);
+      const p = new Float64Array(n);
+      let minP = 0, maxP = 0, path = 0, upD = 0, upT = 0, dnD = 0, dnT = 0;
+      let peakUp = 0, peakDn = 0, rotMax = S[0].rot || 0;
+      for (let i = 1; i < n; i++) {
+        const dt = S[i].t - S[i - 1].t;
+        v[i] = vr[i] - bias * (S[i].t - S[0].t);
+        const vm = 0.5 * (v[i] + v[i - 1]);
+        p[i] = p[i - 1] + vm * dt;
+        if (p[i] < minP) minP = p[i];
+        if (p[i] > maxP) maxP = p[i];
+        path += Math.abs(vm) * dt;
+        if (vm > 0) { upD += vm * dt; upT += dt; } else { dnD -= vm * dt; dnT += dt; }
+        if (v[i] > peakUp) peakUp = v[i];
+        if (-v[i] > peakDn) peakDn = -v[i];
+        if (S[i].rot > rotMax) rotMax = S[i].rot;
+      }
+      if (maxP - minP < this.cfg.minROM) return null;
+
+      const step = Math.max(1, Math.floor(n / 90));
+      const prof = [];
+      for (let i = 0; i < n; i += step) prof.push([S[i].t, v[i]]);
+      prof.push([S[n - 1].t, 0]);
+
+      return {
+        t0: S[0].t, t1: S[n - 1].t, T, disp: p[n - 1], minP, maxP,
+        path, upD, upT, dnD, dnT, peakUp, peakDn, rotMax, prof,
+      };
+    }
+
+    _addRun(r) {
+      const excursion = r.maxP - r.minP;
+      // Un tramo que ya es un ciclo completo (sale y vuelve al punto de partida) es una repetición por sí solo.
+      if (Math.abs(r.disp) <= Math.max(0.06, 0.2 * excursion)) {
+        this.rep = { runs: [r], cum: r.disp, maxPos: r.maxP, minPos: r.minP, tStart: r.t0, tEnd: r.t1 };
+        this._finishRep();
+        return;
+      }
+      if (!this.rep) this.rep = { runs: [], cum: 0, maxPos: 0, minPos: 0, tStart: r.t0, tEnd: r.t1 };
+      const rep = this.rep;
+      rep.runs.push(r);
+      rep.maxPos = Math.max(rep.maxPos, rep.cum + r.maxP);
+      rep.minPos = Math.min(rep.minPos, rep.cum + r.minP);
+      rep.cum += r.disp;
+      rep.tEnd = r.t1;
+      const rom = rep.maxPos - rep.minPos;
+      if (Math.abs(rep.cum) <= Math.max(0.06, 0.2 * rom)) this._finishRep();
+    }
+
+    _finishRep() {
+      const rep = this.rep;
+      this.rep = null;
+      let T = 0, path = 0, upD = 0, upT = 0, dnD = 0, dnT = 0, peakUp = 0, peakDn = 0, rot = 0;
+      const prof = [];
+      for (const r of rep.runs) {
+        T += r.T; path += r.path; upD += r.upD; upT += r.upT; dnD += r.dnD; dnT += r.dnT;
+        if (r.peakUp > peakUp) peakUp = r.peakUp;
+        if (r.peakDn > peakDn) peakDn = r.peakDn;
+        if (r.rotMax > rot) rot = r.rotMax;
+        for (const q of r.prof) prof.push([q[0] - rep.tStart, q[1]]);
+      }
+      const out = {
+        n: this.reps.length + 1,
+        values: {
+          cycle: T > 0 ? path / T : 0,
+          up: upT > 0.05 ? upD / upT : null,
+          down: dnT > 0.05 ? dnD / dnT : null,
+        },
+        peakUp, peakDown: peakDn,
+        rom: rep.maxPos - rep.minPos,
+        moveTime: T,
+        duration: rep.tEnd - rep.tStart,
+        paused: rep.runs.length > 1,
+        rotMax: rot,
+        prof,
+        tEnd: rep.tEnd,
+        value: 0, loss: 0, alert: false,
+      };
+      this.reps.push(out);
+      this._recompute();
+      this._emitState();
+      if (this.h.onRep) this.h.onRep(out);
+      if (out.alert && this.h.onAlert) this.h.onAlert(out);
+    }
+
+    _pick(r) {
+      const v = r.values[this.cfg.metric];
+      return v == null ? r.values.cycle : v;
+    }
+
+    // Recalcula velocidad elegida y pérdida de todas las repeticiones (por si cambia la métrica o el %).
+    _recompute() {
+      let best = 0, first = 0;
+      this.reps.forEach((r, i) => {
+        r.value = this._pick(r);
+        if (i === 0) first = r.value;
+        if (r.value > best) best = r.value;
+        const ref = this.cfg.reference === 'first' ? first : best;
+        r.loss = ref > 0 ? Math.max(0, ((ref - r.value) / ref) * 100) : 0;
+        r.alert = this.cfg.lossPct > 0 && r.loss >= this.cfg.lossPct;
+      });
+    }
+  }
+
+  /* ---------- Simulador (pruebas y modo demo) ---------- */
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function gauss(rnd) {
+    let u = 0, v = 0;
+    while (u === 0) u = rnd();
+    v = rnd();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+
+  // Perfil de mínimo tirón: posición, velocidad y aceleración normalizadas.
+  function minJerk(tau) {
+    const t2 = tau * tau, t3 = t2 * tau, t4 = t3 * tau, t5 = t4 * tau;
+    return [10 * t3 - 15 * t4 + 6 * t5, 30 * t2 - 60 * t3 + 30 * t4, 60 * tau - 180 * t2 + 120 * t3];
+  }
+
+  /*
+   * spec: {
+   *   fs, noise, seed, sign (1 | -1 emula el signo invertido de iOS), up: [x,y,z], jitterMs, vib,
+   *   lead, tail,
+   *   reps: [{ first: 'down'|'up', rom, tDown, tUp, pauseFar, gap }]
+   * }
+   * Devuelve { samples: [{t, m:[x,y,z]}], truth: [{ up, down, cycle, peakUp, rom }] }
+   */
+  function simulateSet(spec) {
+    const fs = spec.fs || 60;
+    const g = 9.81;
+    const rnd = mulberry32(spec.seed || 1);
+    const noise = spec.noise == null ? 0.05 : spec.noise;
+    const sign = spec.sign || 1;
+    const jitter = spec.jitterMs || 0;
+    const vib = spec.vib || 0;
+    const upRaw = spec.up || [0.2, -0.35, 0.91];
+    const un = norm3(upRaw[0], upRaw[1], upRaw[2]);
+    const upv = [upRaw[0] / un, upRaw[1] / un, upRaw[2] / un];
+
+    const phases = [{ dur: spec.lead == null ? 2.6 : spec.lead, p0: 0, p1: 0 }];
+    const truth = [];
+    for (const r of spec.reps) {
+      const first = r.first || 'down';
+      const far = first === 'down' ? -r.rom : r.rom;
+      const d1 = first === 'down' ? r.tDown : r.tUp;
+      const d2 = first === 'down' ? r.tUp : r.tDown;
+      phases.push({ dur: d1, p0: 0, p1: far });
+      if (r.pauseFar) phases.push({ dur: r.pauseFar, p0: far, p1: far });
+      phases.push({ dur: d2, p0: far, p1: 0 });
+      phases.push({ dur: r.gap == null ? 0.8 : r.gap, p0: 0, p1: 0 });
+      truth.push({
+        up: r.rom / r.tUp,
+        down: r.rom / r.tDown,
+        cycle: (2 * r.rom) / (r.tUp + r.tDown),
+        peakUp: (1.875 * r.rom) / r.tUp,
+        rom: r.rom,
+      });
+    }
+    phases.push({ dur: spec.tail == null ? 1.0 : spec.tail, p0: 0, p1: 0 });
+
+    const total = phases.reduce((s, p) => s + p.dur, 0);
+    const N = Math.floor(total * fs);
+    const samples = [];
+    let pi = 0, pStart = 0;
+    for (let k = 0; k <= N; k++) {
+      const t = k / fs;
+      while (pi < phases.length - 1 && t >= pStart + phases[pi].dur) { pStart += phases[pi].dur; pi++; }
+      const ph = phases[pi];
+      const moving = ph.p0 !== ph.p1;
+      let a = 0;
+      if (moving) {
+        const tau = Math.min(1, Math.max(0, (t - pStart) / ph.dur));
+        a = ((ph.p1 - ph.p0) * minJerk(tau)[2]) / (ph.dur * ph.dur);
+      }
+      const f = sign * (g + a + (moving ? vib * Math.sin(2 * Math.PI * 18 * t) : 0));
+      const m = [
+        f * upv[0] + noise * gauss(rnd),
+        f * upv[1] + noise * gauss(rnd),
+        f * upv[2] + noise * gauss(rnd),
+      ];
+      samples.push({ t: t * 1000 + (jitter ? (rnd() - 0.5) * 2 * jitter : 0), m });
+    }
+    return { samples, truth };
+  }
+
+  return { VbtEngine, DEFAULTS, simulateSet };
+});
+
+</script>
+<script>
+(function () {
+  'use strict';
+  var VbtEngine = VbtCore.VbtEngine;
+  var simulateSet = VbtCore.simulateSet;
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Ajustes ---------- */
+  var KEY = 'vbt-ad-ajustes-v1';
+  var DEFAULT_SETTINGS = {
+    lossPct: 15, metric: 'cycle', reference: 'best',
+    sound: true, vibrate: true, voice: false, tick: true,
+    countdown: 5, dwell: 0.3, minROM: 0.1
+  };
+  var settings = loadSettings();
+  function loadSettings() {
+    var s = Object.assign({}, DEFAULT_SETTINGS);
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) Object.assign(s, JSON.parse(raw));
+    } catch (e) { /* sin almacenamiento: se usan los valores por defecto */ }
+    return s;
+  }
+  function saveSettings() {
+    try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* ignorar */ }
+  }
+
+  var METRIC_NAME = { cycle: 'Ciclo completo', up: 'Subida', down: 'Bajada' };
+  var REF_NAME = { best: 'mejor rep', first: 'primera rep' };
+
+  /* ---------- Estado de la app ---------- */
+  var phase = 'idle';           // idle | countdown | calibrating | active
+  var mode = 'sensor';          // sensor | demo
+  var token = 0;                // invalida cuentas atrás y demos al parar
+  var demoTimer = null;
+  var wakeLock = null;
+  var sensorOn = false;
+
+  var engine = new VbtEngine(
+    { metric: settings.metric, lossPct: settings.lossPct, reference: settings.reference, dwell: settings.dwell, minROM: settings.minROM },
+    { onState: onEngineState, onCalib: onCalib, onRep: onRep, onAlert: onAlert, onInfo: onInfo }
+  );
+
+  /* ---------- Sonido, vibración, voz ---------- */
+  var audioCtx = null;
+  function unlockAudio() {
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { /* sin audio */ }
+  }
+  function beep(freq, dur, vol, when, type) {
+    if (!settings.sound || !audioCtx) return;
+    try {
+      var t0 = audioCtx.currentTime + (when || 0);
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = type || 'sine';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) { /* ignorar */ }
+  }
+  function vibrate(pattern) {
+    if (!settings.vibrate) return;
+    try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignorar */ }
+  }
+  function speak(text) {
+    if (!settings.voice || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-ES';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* ignorar */ }
+  }
+
+  /* ---------- Pantalla encendida ---------- */
+  function requestWake() {
+    try {
+      if (navigator.wakeLock && navigator.wakeLock.request) {
+        return navigator.wakeLock.request('screen').then(function (l) { wakeLock = l; }, function () {});
+      }
+    } catch (e) { /* ignorar */ }
+    return Promise.resolve();
+  }
+  function releaseWake() {
+    try { if (wakeLock) wakeLock.release(); } catch (e) { /* ignorar */ }
+    wakeLock = null;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && phase !== 'idle') requestWake();
+  });
+
+  /* ---------- Sensor ---------- */
+  function onDeviceMotion(e) {
+    if (mode !== 'sensor') return;
+    var g = e.accelerationIncludingGravity;
+    if (!g || g.x == null || g.y == null || g.z == null) return;
+    var r = e.rotationRate;
+    var rot = r ? Math.sqrt((r.alpha || 0) * (r.alpha || 0) + (r.beta || 0) * (r.beta || 0) + (r.gamma || 0) * (r.gamma || 0)) : 0;
+    engine.push(e.timeStamp, g.x, g.y, g.z, rot);
+  }
+
+  function enableSensors() {
+    if (sensorOn) return Promise.resolve(true);
+    if (!window.isSecureContext) {
+      toast('El navegador solo da acceso al acelerómetro en páginas con HTTPS. Aloja el archivo en una dirección https:// y ábrela desde el móvil.', 9000);
+      return Promise.resolve(false);
+    }
+    if (typeof DeviceMotionEvent === 'undefined') {
+      toast('Este navegador no tiene acelerómetro. Prueba desde el móvil o usa el modo Demo.', 7000);
+      return Promise.resolve(false);
+    }
+    var ask = typeof DeviceMotionEvent.requestPermission === 'function'
+      ? DeviceMotionEvent.requestPermission()
+      : Promise.resolve('granted');
+    return ask.then(function (res) {
+      if (res !== 'granted') {
+        toast('Permiso de movimiento denegado. En iPhone: Ajustes › Safari › Movimiento y orientación, o recarga la página y acepta el aviso.', 9000);
+        return false;
+      }
+      window.addEventListener('devicemotion', onDeviceMotion);
+      sensorOn = true;
+      return true;
+    }, function () {
+      toast('No se pudo pedir el permiso de movimiento. Recarga la página e inténtalo de nuevo.', 7000);
+      return false;
+    });
+  }
+
+  /* ---------- Flujo de la serie ---------- */
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function startSet(isDemo) {
+    if (phase !== 'idle') return;
+    var my = ++token;
+    mode = isDemo ? 'demo' : 'sensor';
+    unlockAudio();
+    resetView();
+    setRunning(true);
+    phase = 'countdown';
+    setStatus('Preparando', 'wait');
+
+    var ready = isDemo ? Promise.resolve(true) : enableSensors();
+    ready.then(function (ok) {
+      if (my !== token) return;
+      if (!ok) { finish(); return; }
+      requestWake();
+      return countdown(my, isDemo ? 0 : settings.countdown);
+    }).then(function (go) {
+      if (go !== true || my !== token) return;
+      phase = 'calibrating';
+      setStatus('Calibrando', 'wait');
+      setHero('—', 'm/s', 'Calibrando');
+      setHint('Mantén el móvil totalmente quieto sobre la barra.');
+      engine.start();
+      if (isDemo) startDemoFeed(my);
+      else watchdog(my);
+    });
+  }
+
+  function countdown(my, secs) {
+    var chain = Promise.resolve(true);
+    var i;
+    for (i = secs; i > 0; i--) {
+      (function (n) {
+        chain = chain.then(function (ok) {
+          if (!ok || my !== token) return false;
+          setHero(String(n), 's', 'Coloca el móvil en la barra');
+          setHint('Fija el móvil a la barra o al manguito y no lo toques hasta el aviso de listo.');
+          beep(660, 0.12, 0.25);
+          return sleep(1000).then(function () { return my === token; });
+        });
+      })(i);
+    }
+    return chain;
+  }
+
+  function watchdog(my) {
+    setTimeout(function () {
+      if (my !== token || phase === 'idle') return;
+      if (!engine.live.rate) {
+        toast('No llegan datos del acelerómetro. Comprueba que la página está en HTTPS y que has permitido el movimiento.', 9000);
+        finish();
+      }
+    }, 2500);
+  }
+
+  function finish() {
+    token++;
+    clearInterval(demoTimer);
+    demoTimer = null;
+    engine.stop();
+    phase = 'idle';
+    releaseWake();
+    setRunning(false);
+    var n = engine.reps.length;
+    setStatus(n ? 'Serie terminada' : 'Parado', 'idle');
+    if (n) setHint('Serie terminada: ' + n + (n === 1 ? ' repetición.' : ' repeticiones.'));
+    else setHint('Pulsa «Empezar serie», coloca el móvil fijo en la barra y no lo toques hasta el aviso de listo.');
+    renderLast();
+  }
+
+  /* ---------- Modo demo ---------- */
+  function startDemoFeed(my) {
+    var tUps = [0.80, 0.82, 0.86, 0.93, 1.02, 1.15, 1.35, 1.60];
+    var sim = simulateSet({
+      noise: 0.06, seed: Math.floor(Math.random() * 1e6), lead: 2.0, up: [0.15, -0.3, 0.94],
+      reps: tUps.map(function (u) { return { first: 'down', rom: 0.5, tDown: 1.2, tUp: u, gap: 0.7 }; })
+    }).samples;
+    var t0 = performance.now();
+    var i = 0;
+    demoTimer = setInterval(function () {
+      if (my !== token) { clearInterval(demoTimer); return; }
+      var el = performance.now() - t0;
+      while (i < sim.length && sim[i].t <= el) {
+        var s = sim[i++];
+        engine.push(s.t, s.m[0], s.m[1], s.m[2], 0);
+      }
+      if (i >= sim.length) {
+        clearInterval(demoTimer);
+        setTimeout(function () { if (my === token) finish(); }, 700);
+      }
+    }, 16);
+  }
+
+  /* ---------- Eventos del motor ---------- */
+  function onEngineState() {
+    if (phase !== 'active') return;
+    if (engine.state === 'run') { setStatus('Midiendo', 'moving'); }
+    else if (engine.state === 'rest') {
+      if (engine.live.pending) { setStatus('A medio camino', 'wait'); setHint('Falta volver al punto de partida para cerrar la repetición.'); }
+      else { setStatus('Listo', 'ready'); }
+    }
+  }
+
+  function onCalib(info) {
+    if (info.ok) {
+      phase = 'active';
+      setStatus('Listo', 'ready');
+      setHero('—', 'm/s', 'Listo');
+      setHint('Empieza la serie. Haz una micro-pausa en el punto de partida entre repeticiones.');
+      beep(880, 0.1, 0.3); beep(1175, 0.16, 0.3, 0.14);
+      vibrate(120);
+      return;
+    }
+    if (info.reason === 'moving') setHint('Se detecta movimiento. Mantén el móvil totalmente quieto.');
+    else if (info.reason === 'gravity') setHint('El sensor no mide una gravedad normal. Prueba a reiniciar la serie.');
+    else setHint('Llegan pocas muestras del sensor. Cierra otras apps y prueba de nuevo.');
+  }
+
+  function onRep(rep) {
+    renderLast();
+    renderTable();
+    if (settings.tick && !rep.alert) beep(1400, 0.05, 0.12);
+    setStatus('Rep ' + rep.n, 'ready');
+    setHint(rep.rotMax > 60 ? 'El móvil giró bastante en esta repetición. Fíjalo mejor a la barra.' : 'Repetición registrada.');
+  }
+
+  var flashTimer = null;
+  function onAlert(rep) {
+    setStatus('Pérdida ' + Math.round(rep.loss) + ' %', 'alert');
+    $('flashNum').textContent = '−' + Math.round(rep.loss) + ' %';
+    $('flash').hidden = false;
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function () { $('flash').hidden = true; }, 2600);
+    beep(880, 0.18, 0.45, 0, 'square');
+    beep(880, 0.18, 0.45, 0.26, 'square');
+    beep(660, 0.45, 0.45, 0.52, 'square');
+    vibrate([250, 100, 250, 100, 500]);
+    speak('Pérdida del ' + Math.round(rep.loss) + ' por ciento. Corta la serie.');
+  }
+  $('flash').addEventListener('click', function () { $('flash').hidden = true; });
+
+  function onInfo(kind) {
+    if (kind === 'incomplete') toast('Movimiento incompleto descartado: no volvió al punto de partida.', 4500);
+    else if (kind === 'tooLong') toast('Demasiado tiempo sin pausa. Haz una micro-pausa de 0,3 s en el punto de partida entre repeticiones.', 6500);
+  }
+
+  /* ---------- Vista ---------- */
+  function setStatus(text, kind) {
+    var el = $('status');
+    el.textContent = text;
+    el.setAttribute('data-kind', kind || 'idle');
+  }
+  function setHint(t) { $('hint').textContent = t; }
+  function setHero(value, unit, label) {
+    $('heroValue').textContent = value;
+    $('heroUnit').textContent = unit;
+    $('heroLabel').textContent = label;
+    $('heroMetric').textContent = '';
+    $('lossVal').textContent = '—';
+    $('meterFill').style.width = '0%';
+    $('hero').setAttribute('data-level', 'none');
+    drawCurve(null);
+  }
+  function setRunning(on) {
+    var b = $('btnMain');
+    b.textContent = on ? 'Terminar serie' : 'Empezar serie';
+    b.setAttribute('data-running', on ? 'true' : 'false');
+    $('btnDemo').disabled = on;
+    $('btnDemo').style.opacity = on ? .4 : 1;
+  }
+  function resetView() {
+    engine.reps = [];
+    renderTable();
+    setHero('—', 'm/s', 'Repetición');
+    renderLimits();
+  }
+
+  function renderLimits() {
+    $('lossRef').textContent = 'Referencia: ' + REF_NAME[settings.reference];
+    $('lossLimit').textContent = 'Aviso al ' + settings.lossPct + ' %';
+  }
+
+  function renderLast() {
+    renderLimits();
+    var reps = engine.reps;
+    if (!reps.length) return;
+    var r = reps[reps.length - 1];
+    $('heroLabel').textContent = 'Repetición ' + r.n;
+    $('heroMetric').textContent = METRIC_NAME[settings.metric];
+    $('heroValue').textContent = r.value.toFixed(2);
+    $('heroUnit').textContent = 'm/s';
+    $('lossVal').textContent = Math.round(r.loss) + ' %';
+    var thr = Math.max(1, settings.lossPct);
+    $('meterFill').style.width = Math.min(100, (r.loss / (thr * 2)) * 100) + '%';
+    var ratio = r.loss / thr;
+    $('hero').setAttribute('data-level', ratio >= 1 ? 'bad' : ratio >= 0.6 ? 'warn' : 'ok');
+    drawCurve(r);
+  }
+
+  function fmt1(x) { return x.toFixed(1).replace('.', ','); }
+
+  function renderTable() {
+    var reps = engine.reps;
+    var tbody = $('repRows');
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    $('emptyReps').hidden = reps.length > 0;
+    $('tableWrap').hidden = reps.length === 0;
+    $('exportRow').hidden = reps.length === 0;
+    for (var i = reps.length - 1; i >= 0; i--) {
+      var r = reps[i];
+      var tr = document.createElement('tr');
+      if (r.alert) tr.className = 'is-alert';
+      var cells = [
+        [String(r.n), ''],
+        [r.value.toFixed(2), 'v'],
+        [fmt1(r.loss) + ' %', 'l'],
+        [r.peakUp.toFixed(2), ''],
+        [String(Math.round(r.rom * 100)), ''],
+        [r.moveTime.toFixed(1).replace('.', ','), '']
+      ];
+      for (var c = 0; c < cells.length; c++) {
+        var td = document.createElement('td');
+        td.textContent = cells[c][0];
+        if (cells[c][1]) td.className = cells[c][1];
+        if (c === 0 && r.rotMax > 60) {
+          var b = document.createElement('span');
+          b.className = 'badge';
+          b.textContent = 'giro';
+          b.title = 'El móvil giró mucho durante esta repetición: lectura menos fiable';
+          td.appendChild(b);
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  /* Curva de velocidad de la última repetición */
+  var curveColors = null;
+  function drawCurve(rep) {
+    var cv = $('curve');
+    var dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!curveColors) {
+      var cs = getComputedStyle(document.documentElement);
+      curveColors = {
+        gold: cs.getPropertyValue('--gold').trim() || '#C9AE78',
+        line: cs.getPropertyValue('--line').trim() || '#2A2A2D',
+        muted: cs.getPropertyValue('--muted').trim() || '#9C998F',
+        fg: cs.getPropertyValue('--fg').trim() || '#F3F1EC'
+      };
+    }
+    ctx.clearRect(0, 0, w, h);
+    var padL = 8, padR = 8, padT = 14, padB = 14;
+    if (!rep || !rep.prof || rep.prof.length < 2) {
+      ctx.fillStyle = curveColors.muted;
+      ctx.font = '14px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center';
+      ctx.fillText('La curva de velocidad aparece aquí', w / 2, h / 2 + 5);
+      return;
+    }
+    var pts = rep.prof;
+    var tMax = pts[pts.length - 1][0] || 1;
+    var vMax = 0.2, vMin = -0.2, i;
+    for (i = 0; i < pts.length; i++) { if (pts[i][1] > vMax) vMax = pts[i][1]; if (pts[i][1] < vMin) vMin = pts[i][1]; }
+    vMax *= 1.1; vMin *= 1.1;
+    var X = function (t) { return padL + (t / tMax) * (w - padL - padR); };
+    var Y = function (v) { return padT + ((vMax - v) / (vMax - vMin)) * (h - padT - padB); };
+
+    ctx.strokeStyle = curveColors.line;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(w - padR, Y(0)); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), Y(0));
+    for (i = 0; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    ctx.lineTo(X(pts[pts.length - 1][0]), Y(0));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(201,174,120,.22)';
+    ctx.fill();
+
+    ctx.beginPath();
+    for (i = 0; i < pts.length; i++) {
+      if (i === 0) ctx.moveTo(X(pts[i][0]), Y(pts[i][1])); else ctx.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    }
+    ctx.strokeStyle = curveColors.gold;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    ctx.fillStyle = curveColors.muted;
+    ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'left';
+    ctx.fillText('+' + (vMax / 1.1).toFixed(2) + ' m/s', padL + 2, 11);
+    ctx.textAlign = 'right';
+    ctx.fillText(tMax.toFixed(1).replace('.', ',') + ' s', w - padR - 2, h - 3);
+  }
+  window.addEventListener('resize', function () { renderLast(); if (!engine.reps.length) drawCurve(null); });
+
+  /* ---------- Avisos de texto ---------- */
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var el = $('toast');
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.hidden = true; }, ms || 4000);
+  }
+  $('toast').addEventListener('click', function () { $('toast').hidden = true; });
+
+  /* ---------- Exportar ---------- */
+  function tableText(sep) {
+    var head = ['Rep', 'Velocidad (m/s)', 'Medida', 'Pérdida (%)', 'Pico subida (m/s)', 'Recorrido (cm)', 'Tiempo en movimiento (s)',
+                'Ciclo completo (m/s)', 'Subida (m/s)', 'Bajada (m/s)'];
+    var rows = [head.join(sep)];
+    engine.reps.forEach(function (r) {
+      var f = function (x, d) { return x == null ? '' : x.toFixed(d).replace('.', ','); };
+      rows.push([r.n, f(r.value, 3), METRIC_NAME[settings.metric], f(r.loss, 1), f(r.peakUp, 3), f(r.rom * 100, 0),
+                 f(r.moveTime, 2), f(r.values.cycle, 3), f(r.values.up, 3), f(r.values.down, 3)].join(sep));
+    });
+    return rows.join('\n');
+  }
+  $('btnCsv').addEventListener('click', function () {
+    try {
+      var blob = new Blob(['﻿' + tableText(';')], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'serie-vbt-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    } catch (e) { toast('No se pudo generar el archivo. Usa «Copiar tabla».', 4000); }
+  });
+  $('btnCopy').addEventListener('click', function () {
+    var text = tableText('\t');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Tabla copiada. Pégala en Excel o Notas.', 3000); },
+        function () { toast('No se pudo copiar.', 3000); });
+    } else toast('Este navegador no permite copiar desde la página.', 3000);
+  });
+
+  /* ---------- Controles de ajustes ---------- */
+  function applyConfig() {
+    engine.setConfig({ metric: settings.metric, lossPct: settings.lossPct, reference: settings.reference, dwell: settings.dwell, minROM: settings.minROM });
+    saveSettings();
+    renderLast();
+    renderTable();
+  }
+
+  function syncControls() {
+    document.querySelectorAll('.seg[data-key]').forEach(function (seg) {
+      var key = seg.getAttribute('data-key');
+      seg.querySelectorAll('button').forEach(function (b) {
+        var v = b.getAttribute('data-v');
+        b.setAttribute('aria-pressed', String(settings[key]) === v ? 'true' : 'false');
+      });
+    });
+    $('lossInput').value = settings.lossPct;
+    document.querySelectorAll('#lossChips button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(settings.lossPct) === b.getAttribute('data-v') ? 'true' : 'false');
+    });
+    $('optSound').checked = settings.sound;
+    $('optVibrate').checked = settings.vibrate;
+    $('optVoice').checked = settings.voice;
+    $('optTick').checked = settings.tick;
+  }
+
+  document.querySelectorAll('.seg[data-key]').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var key = seg.getAttribute('data-key');
+      var v = b.getAttribute('data-v');
+      settings[key] = seg.hasAttribute('data-num') ? Number(v) : v;
+      syncControls();
+      applyConfig();
+    });
+  });
+  $('lossChips').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    settings.lossPct = Number(b.getAttribute('data-v'));
+    syncControls();
+    applyConfig();
+  });
+  $('lossInput').addEventListener('change', function () {
+    var v = Math.round(Number($('lossInput').value));
+    if (!(v >= 1)) v = DEFAULT_SETTINGS.lossPct;
+    settings.lossPct = Math.min(80, v);
+    syncControls();
+    applyConfig();
+  });
+  [['optSound', 'sound'], ['optVibrate', 'vibrate'], ['optVoice', 'voice'], ['optTick', 'tick']].forEach(function (p) {
+    $(p[0]).addEventListener('change', function () {
+      settings[p[1]] = $(p[0]).checked;
+      if (p[1] === 'sound' && settings.sound) unlockAudio();
+      saveSettings();
+    });
+  });
+
+  $('btnMain').addEventListener('click', function () {
+    if (phase === 'idle') startSet(false); else finish();
+  });
+  $('btnDemo').addEventListener('click', function () { startSet(true); });
+
+  /* ---------- Diagnóstico ---------- */
+  setInterval(function () {
+    if (phase === 'idle') return;
+    var L = engine.live;
+    $('diag').textContent =
+      'Modo: ' + (mode === 'demo' ? 'demo (datos simulados)' : 'sensor del móvil') + '\n' +
+      'Estado del motor: ' + engine.state + '\n' +
+      'Frecuencia de muestreo: ' + (L.rate ? L.rate.toFixed(0) : '0') + ' Hz\n' +
+      'Aceleración vertical: ' + L.a.toFixed(2) + ' m/s²\n' +
+      'Gravedad medida: ' + engine.g0.toFixed(2) + ' m/s²   ruido: ' + (engine.sigma != null ? engine.sigma.toFixed(3) : '—') + ' m/s²\n' +
+      'Umbrales: inicio ' + engine.thr.onset.toFixed(2) + '  quietud ' + engine.thr.still.toFixed(2);
+  }, 250);
+
+  /* ---------- Arranque ---------- */
+  syncControls();
+  renderLimits();
+  renderTable();
+  setHint('Pulsa «Empezar serie», coloca el móvil fijo en la barra y no lo toques hasta el aviso de listo.');
+  drawCurve(null);
+})();
+</script>
+</body>
+</html>
